@@ -57,7 +57,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Card, CardContent } from '@/components/ui/card';
-import { getRoleDisplayName, getRoleBadgeColor } from '@/lib/auth';
+import { getRoleDisplayName, getRoleBadgeColor } from '@/lib/auth-utils';
 import type { User, UserRole } from '@/lib/types';
 
 const fetcher = (url: string) => fetch(url).then(res => res.json());
