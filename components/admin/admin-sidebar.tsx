@@ -18,6 +18,7 @@ import {
   LogOut,
   User,
   Menu,
+  AlertCircle,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -39,6 +40,7 @@ const navItems = [
   { href: '/admin/members', label: 'Members', icon: Users },
   { href: '/admin/events', label: 'Events', icon: Calendar },
   { href: '/admin/attendance', label: 'Attendance', icon: QrCode },
+  { href: '/admin/excuses', label: 'Excuses', icon: AlertCircle },
   { href: '/admin/songs', label: 'Songs', icon: Music },
   { href: '/admin/financial', label: 'Financial', icon: DollarSign },
   { href: '/admin/announcements', label: 'Announcements', icon: Bell },

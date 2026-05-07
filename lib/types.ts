@@ -53,6 +53,15 @@ export interface Event {
   updated_at: string;
 }
 
+// ==================== EVENT ASSIGNMENTS ====================
+export interface EventAssignment {
+  id: string;
+  event_id: string;
+  member_id: string;
+  assigned_by: string;
+  created_at: string;
+}
+
 // ==================== ATTENDANCE ====================
 export type AttendanceStatus = 'present' | 'late' | 'absent' | 'excused';
 
@@ -184,6 +193,25 @@ export interface AnnouncementRead {
   announcement_id: string;
   user_id: string;
   read_at: string;
+}
+
+// ==================== EXCUSES/APPEALS ====================
+export type ExcuseStatus = 'pending' | 'approved' | 'rejected';
+export type ExcuseType = 'sick' | 'family_emergency' | 'work' | 'school' | 'travel' | 'other';
+
+export interface Excuse {
+  id: string;
+  member_id: string;
+  event_id: string;
+  excuse_type: ExcuseType;
+  reason: string;
+  supporting_document_url?: string;
+  status: ExcuseStatus;
+  reviewed_by?: string;
+  reviewed_at?: string;
+  admin_notes?: string;
+  created_at: string;
+  updated_at: string;
 }
 
 // ==================== NOTIFICATIONS ====================

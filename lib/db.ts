@@ -7,6 +7,7 @@ import type {
   User,
   Session,
   Event,
+  EventAssignment,
   Attendance,
   Song,
   SongAssignment,
@@ -19,6 +20,7 @@ import type {
   AuditLog,
   Resource,
   SystemSettings,
+  Excuse,
 } from './types';
 
 // ==================== DATABASE STORE ====================
@@ -26,6 +28,7 @@ interface Database {
   users: User[];
   sessions: Session[];
   events: Event[];
+  eventAssignments: EventAssignment[];
   attendance: Attendance[];
   songs: Song[];
   songAssignments: SongAssignment[];
@@ -38,6 +41,7 @@ interface Database {
   auditLogs: AuditLog[];
   resources: Resource[];
   settings: SystemSettings[];
+  excuses: Excuse[];
 }
 
 // Initialize with seed data
@@ -338,6 +342,7 @@ const initializeDatabase = (): Database => {
     users,
     sessions: [],
     events,
+    eventAssignments: [],
     attendance,
     songs,
     songAssignments: [],
@@ -350,6 +355,7 @@ const initializeDatabase = (): Database => {
     auditLogs: [],
     resources: [],
     settings,
+    excuses: [],
   };
 };
 
@@ -459,6 +465,53 @@ export const deleteEvent = (id: string) => {
   return false;
 };
 
+// Event Assignments
+export const getEventAssignments = () => db.eventAssignments;
+export const getEventAssignmentsByEvent = (eventId: string) => 
+  db.eventAssignments.filter(ea => ea.event_id === eventId);
+export const getEventAssignmentsByMember = (memberId: string) => 
+  db.eventAssignments.filter(ea => ea.member_id === memberId);
+export const getEventAssignment = (eventId: string, memberId: string) =>
+  db.eventAssignments.find(ea => ea.event_id === eventId && ea.member_id === memberId);
+export const createEventAssignment = (assignment: Omit<EventAssignment, 'id' | 'created_at'>) => {
+  // Check if already exists
+  const existing = getEventAssignment(assignment.event_id, assignment.member_id);
+  if (existing) return existing;
+  
+  const newAssignment: EventAssignment = {
+    ...assignment,
+    id: uuidv4(),
+    created_at: new Date().toISOString(),
+  };
+  db.eventAssignments.push(newAssignment);
+  return newAssignment;
+};
+export const deleteEventAssignment = (eventId: string, memberId: string) => {
+  const index = db.eventAssignments.findIndex(
+    ea => ea.event_id === eventId && ea.member_id === memberId
+  );
+  if (index !== -1) {
+    db.eventAssignments.splice(index, 1);
+    return true;
+  }
+  return false;
+};
+export const bulkAssignMembersToEvent = (eventId: string, memberIds: string[], assignedBy: string) => {
+  const assignments: EventAssignment[] = [];
+  for (const memberId of memberIds) {
+    const assignment = createEventAssignment({
+      event_id: eventId,
+      member_id: memberId,
+      assigned_by: assignedBy,
+    });
+    assignments.push(assignment);
+  }
+  return assignments;
+};
+export const clearEventAssignments = (eventId: string) => {
+  db.eventAssignments = db.eventAssignments.filter(ea => ea.event_id !== eventId);
+};
+
 // Attendance
 export const getAttendance = () => db.attendance;
 export const getAttendanceByEvent = (eventId: string) => db.attendance.filter(a => a.event_id === eventId);
@@ -524,7 +577,26 @@ export const createSongAssignment = (assignment: Omit<SongAssignment, 'id' | 'cr
 // Song Progress
 export const getSongProgress = () => db.songProgress;
 export const getSongProgressByMember = (memberId: string) => db.songProgress.filter(sp => sp.member_id === memberId);
-export const updateSongProgress = (songId: string, memberId: string, updates: Partial<SongProgress>) => {
+export const getSongProgressByMemberAndSong = (memberId: string, songId: string) => 
+  db.songProgress.find(sp => sp.member_id === memberId && sp.song_id === songId);
+export const createSongProgress = (progress: Omit<SongProgress, 'id' | 'updated_at'>) => {
+  const newProgress: SongProgress = {
+    ...progress,
+    id: uuidv4(),
+    updated_at: new Date().toISOString(),
+  };
+  db.songProgress.push(newProgress);
+  return newProgress;
+};
+export const updateSongProgress = (id: string, updates: Partial<SongProgress>) => {
+  const index = db.songProgress.findIndex(sp => sp.id === id);
+  if (index !== -1) {
+    db.songProgress[index] = { ...db.songProgress[index], ...updates, updated_at: new Date().toISOString() };
+    return db.songProgress[index];
+  }
+  return null;
+};
+export const updateSongProgressByKeys = (songId: string, memberId: string, updates: Partial<SongProgress>) => {
   const index = db.songProgress.findIndex(sp => sp.song_id === songId && sp.member_id === memberId);
   if (index !== -1) {
     db.songProgress[index] = { ...db.songProgress[index], ...updates, updated_at: new Date().toISOString() };
@@ -705,6 +777,52 @@ export const updateSetting = (key: string, value: string, updatedBy?: string) =>
     db.settings.push(newSetting);
     return newSetting;
   }
+};
+
+// Excuses
+export const getExcuses = () => db.excuses;
+export const getExcuseById = (id: string) => db.excuses.find(e => e.id === id);
+export const getExcusesByMember = (memberId: string) => 
+  db.excuses.filter(e => e.member_id === memberId).sort((a, b) => 
+    new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+  );
+export const getExcusesByEvent = (eventId: string) => 
+  db.excuses.filter(e => e.event_id === eventId);
+export const getPendingExcuses = () => 
+  db.excuses.filter(e => e.status === 'pending').sort((a, b) => 
+    new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+  );
+export const createExcuse = (excuse: Omit<Excuse, 'id' | 'created_at' | 'updated_at' | 'status'>) => {
+  const now = new Date().toISOString();
+  const newExcuse: Excuse = {
+    ...excuse,
+    id: uuidv4(),
+    status: 'pending',
+    created_at: now,
+    updated_at: now,
+  };
+  db.excuses.push(newExcuse);
+  return newExcuse;
+};
+export const updateExcuse = (id: string, updates: Partial<Excuse>) => {
+  const index = db.excuses.findIndex(e => e.id === id);
+  if (index !== -1) {
+    db.excuses[index] = { 
+      ...db.excuses[index], 
+      ...updates, 
+      updated_at: new Date().toISOString() 
+    };
+    return db.excuses[index];
+  }
+  return null;
+};
+export const deleteExcuse = (id: string) => {
+  const index = db.excuses.findIndex(e => e.id === id);
+  if (index !== -1) {
+    db.excuses.splice(index, 1);
+    return true;
+  }
+  return false;
 };
 
 // Statistics helpers
